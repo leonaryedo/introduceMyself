@@ -20,7 +20,8 @@
   <!-- CORS 정책이란, 브라우저가 요청을 보낼 때 리소스를 주는 서버가 허용한 출처에서만 리소스를 사용할 수 있도록 제한하는 보안 정책임. -->
   <script src="js/config.js" defer></script>
   <script src="js/main.js" defer></script>
-  <!-- defer(미루다, 연기하다)는 스크립트가 HTML 문서를 파싱하는 동안 다운로드되지만, 실행은 문서 파싱이 완료된 후에 이루어지도록 지시함. 이는 DOMContentLoaded 이벤트가 발생하기 전에 스크립트가 실행되지 않도록 보장함. -->
+  <!-- defer(미루다, 연기하다)는 스크립트가 HTML 문서를 파싱하는 동안 다운로드되지만, 실행은 문서 파싱이 완료된 후에 이루어지도록 지시함. 
+  이는 DOMContentLoaded 이벤트가 발생하기 전에 스크립트가 실행되지 않도록 보장함. -->
   <!-- DomContentLoaded 이벤트는 HTML 문서가 완전히 로드되고 파싱되었을 때 발생하는 이벤트임. 이 이벤트는 이미지, 스타일시트, 프레임 등 외부 리소스의 로딩 완료 여부와 상관없이 발생함. -->
   <!-- 예를 들어, <head> 안의 스크립트가 페이지 제목을 바꾸려 한다고 해볼게요. HTML을 다 읽기 전에 실행하면 제목 요소를 찾지 못할 수 있으니 DOMContentLoaded 이벤트를 기다립니다.
     <h1 id="title">처음 제목</h1>
@@ -47,9 +48,26 @@
   이일반 방문자에게는 보이지 않으므로 평소 화면에는 영향을 주지 않습니다. -->
   <header class="site-header" id="top">
     <nav class="navbar container" aria-label="주요 메뉴">
+    <!-- nav는 영어 **navigation(항해, 길찾기)**의 첫 글자예요. 웹페이지의 주요 메뉴나 링크 영역을 나타낼 때 사용합니다. 시맨틱 태그로 검색 엔진 등의 메뉴 영역을 더 쉽게 이해함  -->
+    <!-- class="navbar container": CSS에서 두 클래스를 모두 적용 -->
+    <!-- aria-label="주요 메뉴": 시각 장애인 등을 위한 보조기기에서 이 영역의 이름을 “주요 메뉴”라고 읽음 -->
+    <!-- ARIA는 Accessible Rich Internet Applications의 약자입니다. 
+    한국어로는 보통 접근성 지원 속성이라고 이해하면 됩니다. ARIA는 HTML 요소에 스크린 리더 등 보조 기술이 이해할 수 있는 정보를 추가합니다. -->
       <a class="brand" href="#home" aria-label="처음으로 이동"><span class="brand-mark">✳</span> MY<span>SPACE</span></a>
+      <!-- MY<span>SPACE</span>에서 span은 “SPACE” 부분에만 다른 CSS 스타일을 적용하기 위한 작은 묶음이에요. -->
+      <!-- <span>: 문장이나 내용의 일부를 묶는 용도
+           <div>: 큰 영역이나 블록을 묶는 용도 -->
       <button class="menu-toggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav-menu">
+      <!-- aria-label: 버튼의 목적
+           aria-expanded: 펼쳐짐 또는 닫힘 상태
+           aria-controls: 제어하는 요소의 id
+ARIA는 시각적 모양을 바꾸는 속성이 아니라, 주로 보조 기술이 요소와 상태를 더 잘 이해하도록 돕는 역할을 합니다. -->  
         <span></span><span></span><span></span>
+        <!-- 모바일 화면에서 CSS가 각 span에 너비, 높이, 배경색을 지정해 세 줄로 보이게 해요. 버튼을 누르면 위아래 두 줄은 기울어지고 가운데 줄은 사라져 X 모양으로 바뀝니다. 
+         해당 설정은 style.css에 있음. -->
+        <!-- CSS: 모바일 화면에서 버튼을 보이고, 세 span을 선으로 꾸밈. style.css의 햄버거 스타일
+        JavaScript: 버튼을 누르면 메뉴를 열고 닫음. main.js의 클릭 처리
+        즉, HTML이 버튼과 세 줄을 만들고, CSS가 햄버거 모양을 그리며, JavaScript가 클릭 동작을 처리합니다. -->
       </button>
       <ul class="nav-menu" id="nav-menu">
         <li><a href="#about">About</a></li>
@@ -58,7 +76,15 @@
         <li><a href="#contact">Contact</a></li>
       </ul>
       <button class="theme-toggle" type="button" aria-label="다크 모드로 전환" title="테마 변경"><span class="theme-icon">☾</span></button>
+      <!-- 테마변경버튼 -->
     </nav>
+    <!-- <nav> 안의 구조는 다음과 같아요.
+    <nav>
+      로고 링크
+      모바일 메뉴 버튼
+      메뉴 목록
+      테마 변경 버튼
+    </nav> -->
   </header>
 
   <main id="main">
