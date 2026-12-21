@@ -1,4 +1,7 @@
 // 필요한 HTML 요소를 먼저 선택합니다.
+// main.js 안에서 HTML 파일 이름을 지정하는 건 아니에요. 대신 index.html:22가 <script src="js/main.js">로 이 JavaScript 파일을 불러옵니다.
+// 그때 브라우저의 document는 현재 열려 있는 index.html 문서를 가리켜요. 그래서 document.querySelector("#nav-menu") 같은 코드는 그 HTML 안에서 해당 요소를 찾습니다.
+// defer가 있어서 브라우저가 HTML을 먼저 다 읽은 뒤 main.js를 실행해요. 따라서 JavaScript가 필요한 HTML 요소를 찾을 수 있습니다.
 const menuToggle = document.querySelector(".menu-toggle");
 const navMenu = document.querySelector("#nav-menu");
 const themeToggle = document.querySelector(".theme-toggle");
@@ -11,13 +14,31 @@ const retryButton = document.querySelector("#retry-button");
 const contactForm = document.querySelector("#contact-form");
 
 document.querySelector("#current-year").textContent = new Date().getFullYear();
+// new는 새 객체를 만들어라는 JavaScript 키워드예요.
 
 // STATE는 화면에 영향을 주는 현재 값을 한곳에서 관리합니다.
+// const는 상수 선언이지만, 정확히는 변수 이름이 다른 값으로 다시 연결되는 것을 막아요. 그 안에 객체가 있으면 객체의 속성은 바꿀 수 있습니다.
+// 그래서 이 코드도 STATE라는 객체 자체는 유지하면서 theme이나 menuOpen 같은 값은 계속 바꿉니다.
+
+// const STATE = { theme: "light" };
+// STATE.theme = "dark"; // 가능
+// STATE = {};           // 불가능
+
+// STATE를 대문자로 쓴 건 JavaScript 문법이 아니라 작성자의 이름 짓기 방식이에요. 보통 대문자는 바뀌지 않는 상수에 쓰지만,
+// 여기서는 여러 기능이 공유하는 상태 객체라는 점을 눈에 띄게 하려는 의도로 보입니다.
+
 // 이벤트 핸들러는 STATE를 변경하고, render 함수는 STATE를 DOM에 반영합니다.
 const STATE = {
   theme: localStorage.getItem("portfolio-theme") || "light",
+  // 브라우저 저장소에서 portfolio-theme라는 키의 값을 읽습니다.
+  // 저장된 값이 있으면 그 값으로 시작하고, 없으면 getItem()이 null을 반환하므로 "light"를 기본값으로 사용해요. 
+  // 테마 버튼을 누르면 바뀐 값을 localStorage.setItem(...)으로 다시 저장해서, 다음에 페이지를 열 때도 기억합니다.
   menuOpen: false,
   scrollY: window.scrollY,
+  // 브라우저가 현재 스크롤 위치를 자동으로 추적해 window.scrollY에 넣어 둬요. JavaScript가 그 값을 읽는 거예요.
+  // 페이지가 처음 열릴 때 STATE를 만들며 현재 값을 읽습니다 (main.js:37).
+  // 사용자가 스크롤하면 브라우저가 scroll 이벤트를 발생시키고, 등록된 코드가 새 값을 STATE.scrollY에 저장합니다 (main.js:65).
+  // 즉, 브라우저가 위치를 추적하고 JavaScript가 그 값을 읽어 저장하는 것입니다.
   projectsStatus: "idle", // idle | loading | success | empty | error
   repositories: [],
   formErrors: { name: "", email: "", message: "" }
@@ -27,6 +48,11 @@ const STATE = {
 function renderTheme() {
   const isDark = STATE.theme === "dark";
   document.documentElement.classList.toggle("theme-dark", isDark);
+  // document.documentElement는 HTML 문서의 가장 바깥 요소인 <html>이에요.
+  // toggle은 보통 “있으면 빼고, 없으면 붙이기”라는 뜻인데, 두 번째 인수 isDark를 주면 동작이 달라져요. 클래스를 무조건 그 값에 맞춥니다.
+  // isDark가 true → theme-dark 클래스를 붙임 (add와 같음)
+  // isDark가 false → theme-dark 클래스를 제거 (remove와 같음)
+  // 여기서 isDark는 바로 위에서 STATE.theme === "dark"로 계산했어요. 그래서 현재 테마가 어두우면 HTML에 어두운 테마용 표시를 붙이는 코드입니다.
   themeIcon.textContent = isDark ? "☀" : "☾";
   themeToggle.setAttribute("aria-label", isDark ? "라이트 모드로 전환" : "다크 모드로 전환");
 }
