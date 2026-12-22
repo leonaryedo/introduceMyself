@@ -45,6 +45,8 @@ const STATE = {
 };
 
 // 테마 상태 -> html 요소의 클래스 -> CSS 변수 변경 순서로 화면을 갱신합니다.
+// theme-dark 클래스를 추가하면 다크 테마가 적용되고, 제거하면 기본(라이트) 스타일로 돌아갑니다. 
+// 단, 실제 동작은 CSS에 .theme-dark를 사용하는 규칙이 있고, 자바스크립트가 그 클래스를 추가·제거해야 합니다.
 function renderTheme() {
   const isDark = STATE.theme === "dark";
   document.documentElement.classList.toggle("theme-dark", isDark);
@@ -54,11 +56,13 @@ function renderTheme() {
   // isDark가 false → theme-dark 클래스를 제거 (remove와 같음)
   // 여기서 isDark는 바로 위에서 STATE.theme === "dark"로 계산했어요. 그래서 현재 테마가 어두우면 HTML에 어두운 테마용 표시를 붙이는 코드입니다.
   themeIcon.textContent = isDark ? "☀" : "☾";
+  // 다크 모드일 때는 밝은 테마로 바꾸는 해 아이콘, 라이트 모드일 때는 다크 테마로 바꾸는 달 아이콘을 보여주는 방식입니다.
   themeToggle.setAttribute("aria-label", isDark ? "라이트 모드로 전환" : "다크 모드로 전환");
 }
 
 renderTheme();
 
+// addEventListener는 요소에 이벤트가 발생했을 때 실행할 함수를 등록하는 메서드입니다.
 // addEventListener를 쓰면 HTML 구조와 동작 코드를 분리할 수 있고,
 // 같은 요소에 이벤트를 여러 개 등록하거나 제거하기 쉬워 유지보수에 유리합니다.
 themeToggle.addEventListener("click", () => {
@@ -67,6 +71,20 @@ themeToggle.addEventListener("click", () => {
   renderTheme(); // 화면 업데이트
 });
 
+
+// 화면이 767px 이하가 되면 모바일 화면용 CSS가 적용되기 때문이에요. style.css의 @media (max-width: 767px) 안에서 메뉴를 기본적으로 숨기도록 설정되어 있음.
+// .nav-menu {
+//   opacity: 0;
+//   visibility: hidden;
+// }
+
+// .nav-menu.active {
+//   opacity: 1;
+//   visibility: visible;
+// }
+// CSS의 .nav-menu.active는 같은 요소가 두 클래스를 모두 가진 경우를 선택해요.
+// 반면 .nav-menu .active처럼 띄어 쓰면, nav-menu 요소 안에 있는 자식 요소 중 active 클래스를 가진 요소를 뜻합니다.
+// active가 붙으면 css에서 설정에 따라 메뉴가 보여지므로, 이 스타일들이 적용된 상자가 창처럼 나타나는 것임.
 // 2. 모바일 메뉴: 버튼 클릭 -> active 클래스 변경 -> 메뉴 표시/숨김.
 function renderMenu() {
   navMenu.classList.toggle("active", STATE.menuOpen);
@@ -75,11 +93,16 @@ function renderMenu() {
   menuToggle.setAttribute("aria-label", STATE.menuOpen ? "메뉴 닫기" : "메뉴 열기");
 }
 
+// renderMenu()가 작동하면 active가 붙으면 메뉴가 보여지므로, 이 스타일들이 적용된 상자가 창처럼 나타나는 것임.
 menuToggle.addEventListener("click", () => {
   STATE.menuOpen = !STATE.menuOpen; // 클릭할 때 메뉴 상태를 반전
   renderMenu();
 });
 
+// link는 href가 아니라, HTML의 <a> 요소 자체를 담는 JavaScript 변수예요. 
+// querySelectorAll("a")가 메뉴 안의 <a> 요소들을 찾고, forEach가 하나씩 꺼내 link라는 이름으로 부르는 거죠.
+// 여기에서 js는 단순히 클릭 이벤트를 감지하고, 메뉴를 닫는 상태로 바꾸고, renderMenu()를 호출해 화면을 갱신합니다.
+// 그럼 실제 웹 화면에서의 이동은 브라우저가 <a> 요소의 href를 보고 클릭이나 키보드 포커스 후에 엔터가 트리거가 되어 이동 처리합니다.
 navMenu.querySelectorAll("a").forEach((link) => {
   link.addEventListener("click", () => {
     STATE.menuOpen = false;
@@ -87,6 +110,9 @@ navMenu.querySelectorAll("a").forEach((link) => {
   });
 });
 
+// 페이지를 스크롤할 때마다 현재 위치를 확인하고, 그 위치에 따라 헤더와 맨 위로 가기 버튼의 스타일을 바꿉니다
+// window.scrollY: 페이지가 세로(Y축)로 얼마나 내려갔는지 픽셀 단위로 가져옵니다.
+// passive: true는 이벤트 핸들러가 event.preventDefault()로 브라우저의 기본 동작을 취소하지 않겠다는 표시예요. 
 // 3. 스크롤 이벤트: 헤더 스타일과 맨 위로 버튼의 상태를 갱신합니다.
 window.addEventListener("scroll", () => {
   STATE.scrollY = window.scrollY;
