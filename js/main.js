@@ -124,7 +124,22 @@ backToTop.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+// =>는 화살표 함수(arrow function)를 만드는 기호예요. 함수의 입력값을 왼쪽에, 실행할 내용을 오른쪽에 씁니다.
+// threshold는 콜백이 호출될 시점을 정하는 설정이에요. 
+// 0.2는 관찰 대상 요소의 20%가 화면에 들어왔을 때 콜백을 호출하라는 뜻입니다.
+// currentObserver는 이름은 정해진 것이 아니라 변수 이름일 뿐으로, 
+// 콜백을 실행한 IntersectionObserver 객체 자신이에요. 브라우저가 콜백을 호출할 때 두 번째 인자로 전달합니다.
+// entries: 이번에 상태가 확인된 요소들의 목록으로 변수 이름일 뿐입니다. entry: entries 목록에서 현재 처리 중인 관찰 결과 하나입니다.
+// entries = [
+//   {
+//     target: /* 관찰 중인 .reveal 요소 */,
+//     isIntersecting: true,
+//     intersectionRatio: 0.25
+//     // 그 밖의 위치·시간 정보도 있음
+//   }
+// ];
 // 4. Intersection Observer: 화면에 들어온 섹션을 보여줍니다.
+// 사용자가 페이지를 스크롤해 해당 요소가 화면에 들어오면 JS가 is-visible을 붙이고, CSS가 위 효과를 보여주는 구조입니다.
 const observer = new IntersectionObserver((entries, currentObserver) => {
   entries.forEach((entry) => {
     if (entry.isIntersecting) {
@@ -134,23 +149,71 @@ const observer = new IntersectionObserver((entries, currentObserver) => {
   });
 }, { threshold: 0.2 });
 
+
+// observe()는 IntersectionObserver 객체에 관찰할 요소를 등록하는 메서드예요.
+// 1. .reveal 요소들을 찾아 각각 observer.observe(element)로 등록합니다.
+// 2. 브라우저가 등록된 요소의 화면 위치를 확인합니다.
+// 3. 요소의 화면 진입 상태가 확인되면 브라우저가 콜백을 호출합니다.
 document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
 
 // 5. GitHub API: 로딩 -> 성공/빈 상태 또는 에러 상태로 화면을 전환합니다.
+// GITHUB_USERNAME은 config.js에 설정된 사용자 이름입니다. 현재 값은 "leonaryedo"예요.
+// .trim()은 사용자 이름 앞뒤에 실수로 들어간 공백을 제거합니다.
 const githubUsername = typeof GITHUB_USERNAME !== "undefined" ? GITHUB_USERNAME.trim() : "";
+// ( githubUsername ) && ( githubUsername !== "YOUR_GITHUB_USERNAME" )이렇게 구분 된다. 앞에서 순서대로
 const githubProfileUrl = githubUsername && githubUsername !== "YOUR_GITHUB_USERNAME"
   ? `https://github.com/${encodeURIComponent(githubUsername)}`
   : "https://github.com/";
+// encodeURIComponent()는 문자열을 URL의 한 부분으로 안전하게 넣을 수 있도록 변환하는 JavaScript 내장 함수입니다.
+// 예를 들어 공백이나 /처럼 URL에서 특별한 의미를 가질 수 있는 문자는 퍼센트 인코딩됩니다.
+// encodeURIComponent("my name") // "my%20name"
+// encodeURIComponent("a/b")     // "a%2Fb"
+
 
 document.querySelector("#github-profile-link").href = githubProfileUrl;
 document.querySelector("#footer-github-link").href = githubProfileUrl;
 
+// projectStatus는 위에서 벌써 만들었음.
+// className은 클래스를 추가하는 게 아니라 기존 클래스 전체를 지정한 문자열로 교체
+// replaceChildren()은 해당 태그 안의 기존 자식 요소를 전부 지우고, 괄호 안에 전달한 새 노드를 넣습니다.
+// // createTextNode(message) 는 단순히 텍스트를 담은 노드를 만들어서 DOM에 넣을 때 사용합니다.
+// 즉. 시작태그와 종료태그 사이에 텍스트를 넣는 것과 같은 효과예요.
+//  innerHTML = message처럼 쓰면 HTML 태그가 포함된 문자열이 들어올 때 위험할 수 있으므로, 단순 텍스트를 넣을 때는 createTextNode()를 권장합니다.
+// 이 함수는 프로젝트 상태를 보여주는 영역을 여러 상황에서 같은 방식으로 업데이트하려고 필요합니다.
+// 이 파일에서는 프로젝트를 불러오는 과정에서 다음 상황을 각각 표시해야 합니다.
+//    GitHub 사용자 이름이 설정되지 않음
+//    프로젝트를 불러오는 중
+//    표시할 프로젝트가 없음
+//    불러오기 오류 발생
+// 매번 각 상황마다 hidden 설정, 클래스 지정, 기존 내용 지우기, 메시지 넣기를 반복하는 대신, showProjectStatus()에 한 번 모아둔 거예요. 그러면 호출할 때는 메시지만 전달하면 됩니다.
 function showProjectStatus(message, type = "info") {
   projectStatus.hidden = false;
   projectStatus.className = `project-status ${type}`;
   projectStatus.replaceChildren(document.createTextNode(message));
 }
 
+
+// createProjectCard(repo)는 GitHub API에서 받은 저장소 정보 하나(repo)를 프로젝트 카드 HTML 요소로 만들어 반환하는 함수예요. 
+// 이 함수 자체가 화면에 카드를 바로 넣지는 않고, DOM 요소를 조립해 return합니다. 
+// 나중에 호출한 쪽에서 그 요소들을 화면에 추가합니다.
+// 결과적으로 카드의 구조는 대략 다음과 같습니다.
+  // <article class="project-card reveal">
+  //   <a class="project-card-link" href="저장소 주소" target="_blank">
+  //     <div class="project-card-top">
+  //       <span>REPOSITORY</span>
+  //       <span aria-hidden="true">↗</span>
+  //     </div>
+  //     <h3>저장소 이름</h3>
+  //     <p>저장소 설명</p>
+  //     <div class="project-meta">
+  //       <span>언어</span>
+  //       <span>★ 별 개수</span>
+  //       <span>⑂ 포크 개수</span>
+  //     </div>
+  //   </a>
+  // </article>
+// append()로 추가한 요소들은 호출한 요소의 안쪽 자식이 됩니다.
+// 여러 요소를 한 번에 넣으면 그 요소들은 부모 안에서 서로 같은 단계의 형제 요소가 돼요.
 function createProjectCard(repo) {
   const { name, description, html_url, language, stargazers_count, forks_count } = repo;
   const article = document.createElement("article");
@@ -186,6 +249,9 @@ function createProjectCard(repo) {
   article.append(link);
   return article;
 }
+
+
+// async는 이 함수 안에서 await를 사용할 수 있게 해줍니다. 
 
 async function loadGitHubProjects() {
   projectGrid.replaceChildren();
