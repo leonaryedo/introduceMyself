@@ -252,29 +252,51 @@ function createProjectCard(repo) {
 
 
 // async는 이 함수 안에서 await를 사용할 수 있게 해줍니다. 
-
+// async는 함수 안에서 await를 사용할 수 있게 합니다.
+// await는 fetch() 같은 비동기 작업이 끝날 때까지 기다린 뒤 결과를 받습니다.
+// 기다리는 동안 브라우저 전체가 멈추는 것은 아닙니다.
+// await 지점에서 잠시 멈춰 응답을 기다리는 동안, 
+// 브라우저가 화면을 그리고 클릭 같은 다른 이벤트도 처리할 수 있어요.
 async function loadGitHubProjects() {
+  // projectGrid.replaceChildren();는 projectGrid 요소 안의 모든 자식 노드를 제거하는 메서드입니다.
   projectGrid.replaceChildren();
   retryButton.hidden = true;
   STATE.projectsStatus = "loading";
 
   if (!githubUsername || githubUsername === "YOUR_GITHUB_USERNAME") {
     showProjectStatus("GitHub 사용자 이름을 설정하면 저장소 목록이 여기에 표시됩니다.");
+    // GitHub 사용자 이름이 없거나 기본값이면: 첫 번째 메시지만 표시되고 return으로 함수가 종료됩니다.
+    // GitHub 사용자 이름이 정상적으로 설정되어 있으면, showProjectStatus는 건너뛰고 
+    // 아래의 showProjectStatus가 표시됩니다.
     return;
   }
 
   showProjectStatus("GitHub 프로젝트를 불러오는 중...");
   const spinner = document.createElement("span");
   spinner.className = "spinner";
+  // prepend는 “앞에 덧붙이다”, **“앞에 삽입하다”**라는 뜻입니다.
+  // prepend는 요소의 첫 번째 자식 앞에 새 내용을 넣는 메서드입니다. 
+  // 즉, 맨 앞에 삽입하게 된다.
   projectStatus.prepend(spinner);
 
   try {
+    // 앞에서 저장한 주소는 사용자 GitHub 프로필 페이지 주소이고, 
+    // 여기 주소는 저장소 목록을 가져오기 위한 API 주소라서 목적이 달라요.
+    // fetch(...): 괄호 안 URL로 HTTP 요청을 보냅니다.
     const response = await fetch(
       `https://api.github.com/users/${encodeURIComponent(githubUsername)}/repos?sort=updated&per_page=12`
     );
+//repos?sort=updated&per_page=12는 GitHub API 주소의 일부로, 저장소 목록을 어떤 기준으로 가져올지 정합니다.
+// repos: 사용자의 저장소 목록을 요청합니다.
+// ?: 뒤에 요청 옵션(쿼리 매개변수)이 시작된다는 표시입니다.
+// sort=updated: 최근 업데이트된 저장소부터 정렬합니다.
+// &: 옵션을 이어 붙입니다.
+// per_page=12: 응답 한 페이지에 최대 12개를 요청합니다.
+// 즉, **“최근 업데이트 순으로 저장소를 최대 12개 가져와 줘”**라는 뜻입니다.
 
     if (!response.ok) {
       if (response.status === 403) {
+        // throw는 오류를 발생시키고 현재 실행 흐름을 중단하는 JavaScript 명령어입니다.
         throw new Error("GitHub API 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.");
       }
       if (response.status === 404) {
@@ -284,7 +306,23 @@ async function loadGitHubProjects() {
     }
 
     const repositories = await response.json();
-    const publicRepositories = repositories.filter((repo) => !repo.fork); // 1. 포크 저장소 제외
+    // GitHub API가 저장소 정보가 담긴 JSON 응답을 보내고,
+    // response.json()이 그 내용을 JavaScript 값으로 변환합니다. 
+    // 그 값은 배열일 수도 있고, 객체·문자열·숫자일 수도 있어요.
+    // 그런데 지금의 경우에는 변환된 값이 저장소 객체들의 배열의 형태가 된다.
+    // await는 JSON 변환이 끝날 때까지 기다립니다.
+    // 1. 포크 저장소 제외
+    // .filter()는 배열의 항목을 원래 순서대로 하나씩 조건(함수)에 전달합니다.
+    // .filter(조건)으로 조건이 참이면 통과인데,
+    // 조건에 화살표 함수가 넣어져 있음. 입력 => 출력
+    // 예
+    // [
+    //   { name: "내 프로젝트", fork: false },
+    //   { name: "복사한 프로젝트", fork: true }
+    // ]
+    // !repo.fork: repo.fork가 false이면 true가 되어 통과시킵니다. fork가 true이면 제외합니다.
+    // repo.fork는 해당 저장소가 포크인지 나타내는 값으로 다른 사람의 저장소를 내 계정으로 복사했는지 확인
+    const publicRepositories = repositories.filter((repo) => !repo.fork);
     STATE.repositories = publicRepositories;
 
     if (publicRepositories.length === 0) {
