@@ -331,8 +331,18 @@ async function loadGitHubProjects() {
       return;
     }
 
+    // map은 원래 배열을 바꾸지 않고, 변환된 새 배열을 반환합니다.
+    // 즉, A.map(f)는 배열 A의 각 요소를 순서대로 함수 f에 넣고, 각 함수 실행 결과를 모아 새 배열로 반환합니다.
+    // const A = [1, 2, 3];
+    // const B = A.map((x) => x * 2);
+    // B는 [2, 4, 6] 
     const cards = publicRepositories.map(createProjectCard); // 2. 남은 저장소를 카드 DOM으로 변환
     STATE.projectsStatus = "success";
+    // ...는 배열의 요소들을 하나씩 펼치는(spread) 문법입니다.
+    // 예를 들어 cards가 [카드1, 카드2]라면, 호출은 다음처럼 됩니다.
+    //     projectGrid.replaceChildren(...cards);
+    //     projectGrid.replaceChildren(카드1, 카드2);
+    // replaceChildren이 projectGrid의 기존 내용을 지우고, 만들어 둔 카드들을 자식 요소로 넣습니다. 
     projectGrid.replaceChildren(...cards);
     projectStatus.hidden = true;
     projectGrid.querySelectorAll(".reveal").forEach((card) => observer.observe(card));
@@ -343,6 +353,11 @@ async function loadGitHubProjects() {
   }
 }
 
+// 클릭했을 때 loadGitHubProjects를 실행하도록 등록합니다. 
+// 여기서는 ()가 없으므로 함수를 지금 실행하는 게 아니라, 함수 자체를 클릭 이벤트에 넘깁니다.
+// 따라서 처음에는 아래의 loadGitHubProjects()로 페이지 로드로 실행되고, 
+// 불러오기에 실패해 재시도 버튼이 표시되면 
+// 사용자가 클릭해서 다시 실행할 수 있어요.
 retryButton.addEventListener("click", loadGitHubProjects);
 loadGitHubProjects();
 
