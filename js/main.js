@@ -366,6 +366,7 @@ const validationRules = {
   name: (value) => value.trim() ? "" : "이름을 입력해 주세요.",
   email: (value) => {
     if (!value.trim()) return "이메일을 입력해 주세요.";
+    // .test(value): value가 이 패턴에 맞으면 true, 아니면 false
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? "" : "올바른 이메일 형식으로 입력해 주세요.";
   },
   message: (value) => value.trim() ? "" : "메시지를 입력해 주세요."
@@ -373,22 +374,52 @@ const validationRules = {
 
 function validateField(fieldName) {
   const field = contactForm.elements[fieldName];
+  //  <input name="email">
+  // fieldName이 "email"일 때,
+  //  contactForm.elements[fieldName]
+  // 는 위 <input> 요소를 가져옵니다. 그래서 이후에 field.value로 입력된 이메일 값을 읽을 수 있어요.
   const errorElement = document.querySelector(`#${fieldName}-error`);
+  // validationRules[fieldName]은 객체에서 fieldName에 해당하는 함수를 꺼내고, 
+  // 바로 뒤의 ()가 그 함수를 실행해요. 
   const errorMessage = validationRules[fieldName](field.value);
   STATE.formErrors[fieldName] = errorMessage;
   errorElement.textContent = STATE.formErrors[fieldName];
   field.classList.toggle("invalid", Boolean(errorMessage));
+  // toggle("invalid", true): invalid 클래스 추가
+  // toggle("invalid", false): invalid 클래스 제거
+  // Boolean(errorMessage): 오류 메시지가 있으면 true, 빈 문자열이면 false
   field.setAttribute("aria-invalid", String(Boolean(errorMessage)));
+  // 오류 메시지가 있으면 "true", 없으면 "false"가 됩니다. 
+  // 그래서 결과적으로 오류가 있을 때는:  
+  //  aria-invalid="true" 추가 됨
   return !errorMessage;
 }
 
+
+// Object는 자바스크립트에 내장된 도구이고, 
+// 그 도구의 keys() 메서드에 대상으로 삼을 객체(validationRules)를 전달하는 형태입니다.
+// Object.keys(validationRules)는 validationRules 객체의 키 이름만 배열로 가져와요.
 Object.keys(validationRules).forEach((fieldName) => {
   contactForm.elements[fieldName].addEventListener("input", () => validateField(fieldName));
+  // "input": 입력란에 글자를 입력하거나 지우는 등 값이 바뀔 때 발생하는 이벤트예요.
+  // 예를 들어 이메일 입력란에 abc를 입력하면 브라우저가 입력 요소의 value를 "abc"로 갱신하고, 
+  // "input" 이벤트가 발생해요. 그때 validateField("email")이 실행되어 최신 field.value를 검사합니다.
 });
 
 contactForm.addEventListener("submit", (event) => {
+  // event.preventDefault()는 폼 제출 이벤트의 브라우저 기본 동작을 막는 코드예요.
+  // 보통 폼을 제출하면 브라우저가 페이지를 새로고침하거나 서버로 이동하는데,
+  // 여기서는 그 동작을 막고 자바스크립트로 입력값을 검사한 뒤 화면에 결과를 표시하려는 거예요.
   event.preventDefault();
   const isValid = Object.keys(validationRules).map(validateField).every(Boolean);
+  // .map(f)은 배열의 각 항목에 f를 실행하고, 각 실행 결과를 모아 새 배열을 만드는 메서드예요
+  // .every(f)는 배열의 모든 항목이 f를 통과하는지 확인해요.
+  // 전부 통과하면 true, 하나라도 아니면 false를 반환합니다.
+  // 그런데 왜 둘다 함수 뒤에 ()없나?
+  // ()가 없는 이유는 지금 실행하는 게 아니라 함수 자체를 .map() .every()에 전달하기 때문이에요.
+  // .map() .every()가 배열의 각 값을 validateField Boolean 함수에 넣어 실행합니다
+  // validateFiel(), Boolean()처럼 쓰면 배열의 각 항목을 검사하는 게 아니라,
+  // Boolean을 즉시 한 번 실행해 그 결과를 .every()에 넘기게 돼요.
   const feedback = document.querySelector("#form-feedback");
 
   if (!isValid) {
@@ -397,6 +428,21 @@ contactForm.addEventListener("submit", (event) => {
   }
 
   const formData = new FormData(contactForm);
+  // new FormData(contactForm)는 폼 안의 입력값들을 모아 이름-값 쌍으로 된 FormData 객체를 만들어요.
+  // 예를 들어 폼에 name="name"인 입력란에 민지가 들어 있다면, 그 데이터에서 "name" 키로 "민지" 값을 꺼낼 수 있어요. 
+  // 정확히는 일반 객체나 배열로 저장되는 게 아니라, 브라우저의 FormData라는 별도 객체(아래 예시 참고)예요. 
+  //    name    → "민지"
+  //    email   → "a@example.com"
+  //    message → "안녕하세요"
+  // 그래서 formData.get("name")으로 특정 값을 가져오거나, 
+  // formData.entries()로 항목을 하나씩 순회할 수 있어요.
+  // 그 안의 값을 ["name", "민지"], ["email", "a@example.com"]처럼 키-값 쌍으로 꺼내요.
+  // Object.fromEntries(formData.entries())는
+  // 그 쌍들을 일반 객체인 { name: "민지", email: "a@example.com" }로 변환해요.
+  // const { name }은 오른쪽의 객체에서 name 속성값을 꺼내 name이라는 변수에 담는 객체 구조 분해 문법이에요
+  //   const data = Object.fromEntries(formData.entries());
+  //   const name = data.name;
+  // 위의 것과 같음
   const { name } = Object.fromEntries(formData.entries());
   feedback.textContent = `${name}님, 입력이 확인되었습니다. 실제 이메일 전송 기능은 아직 연결되지 않았습니다.`;
   contactForm.reset();
